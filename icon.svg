@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Background -->
+  <rect width="512" height="512" fill="#2196F3"/>
+  
+  <!-- GTA-style circle marker -->
+  <circle cx="256" cy="256" r="180" fill="none" stroke="#FFD700" stroke-width="20"/>
+  
+  <!-- Inner circle -->
+  <circle cx="256" cy="256" r="140" fill="#FFD700" opacity="0.9"/>
+  
+  <!-- Letter badge (M for Mission) -->
+  <text x="256" y="290" font-size="120" font-weight="bold" text-anchor="middle" fill="#2196F3" font-family="Arial, sans-serif">M</text>
+  
+  <!-- Waypoint pin inside -->
+  <path d="M 256 180 C 220 180 190 210 190 246 C 190 285 256 320 256 320 C 256 320 322 285 322 246 C 322 210 292 180 256 180 Z" fill="#2196F3" opacity="0.8"/>
+  
+  <!-- Pin dot -->
+  <circle cx="256" cy="246" r="15" fill="#FFD700"/>
+</svg>
