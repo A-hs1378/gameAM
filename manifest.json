@@ -1,0 +1,21 @@
+{
+  "name": "بازی موقعیت‌محور",
+  "short_name": "بازی موقعیت",
+  "description": "به مکان‌های مختلف برو و امتیاز جمع کن!",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#2196F3",
+  "theme_color": "#2196F3",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "fa",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": []
+}
