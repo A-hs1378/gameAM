@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#5847ac">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="description" content="GameAM، بازی مأموریت‌های شهری با نقشهٔ کارتونی و مسیریابی صوتی فارسی">
+    
+    <title>GameAM | نقشه و مأموریت‌ها</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="vendor/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css?v=4.0">
+    <link rel="preload" href="vendor/webfonts/Vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="manifest" href="manifest.json?v=4.0">
+    <link rel="icon" href="icon.svg">
+    <link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="loading-screen">
+        <div class="loading-content">
+            <img src="icon.svg" width="88" height="88" alt="">
+            <h2 dir="ltr">GameAM · 4.0</h2>
+            <div class="loader"></div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="app" class="app-container" style="display: none;">
+        
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <h1 class="app-title" dir="ltr"><i class="fas fa-gamepad" aria-hidden="true"></i>GameAM</h1>
+                    <button type="button" class="player-badge" id="currentPlayerBadge" title="ویرایش نام و صدا"><span dir="auto">پلیر 1</span><i class="fas fa-pen" aria-hidden="true"></i></button>
+                </div>
+                <div class="points-display">
+                    <i class="fas fa-coins"></i>
+                    <span id="headerPoints">0</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Tab Content -->
+        <main class="main-content">
+            
+            <!-- Map Tab (GTA Style) -->
+            <div id="mapTab" class="tab-content active">
+                <div id="map"></div>
+                
+                <div class="map-top">
+                <!-- GTA Mission Info Bar (Top) -->
+                <div id="missionInfoBar" class="gta-mission-bar" style="display: none;">
+                    <div class="mission-icon">
+                        <span id="missionLetter">A</span>
+                    </div>
+                    <div class="mission-details">
+                        <div class="mission-name" id="missionName">میدان آزادی</div>
+                        <div class="mission-distance">
+                            <i class="fas fa-route"></i>
+                            <span id="missionDistance">—</span>
+                            <span id="missionTime" hidden></span>
+                        </div>
+                    </div>
+                    <button id="navVoice" type="button" aria-label="راهنمای صوتی فارسی"><i class="fas fa-volume-high" aria-hidden="true"></i></button>
+                    <button class="cancel-mission-btn" aria-label="لغو مأموریت" onclick="gameManager.cancelMission()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="map-tools">
+                    <div class="map-switch" role="group" aria-label="سبک نقشه" hidden>
+                        <button type="button" id="mapStyle" aria-pressed="false"><i class="fas fa-layer-group"></i> کارتونی</button>
+                        <button type="button" id="classicStyle" aria-pressed="false"><i class="fas fa-map"></i> عادی</button>
+                    </div>
+                    <div id="gpsStatus" class="gps-status" role="status" style="display: none;"></div>
+                </div>
+                <div class="map-messages" role="status">
+                    <div id="mapNotice" hidden></div>
+                    <div id="missionHello" hidden></div>
+                </div>
+                </div>
+
+                <div id="namePrompt" hidden>
+                    <button id="dismissPrompt" type="button" aria-label="بستن پیشنهاد"><i class="fas fa-xmark"></i></button>
+                    <button id="editName" type="button"><span>با چه اسمی صدات کنم؟</span><strong><i class="fas fa-pen"></i> نام و صدا</strong></button>
+                </div>
+
+                <!-- Transport Mode Selector -->
+                <div class="transport-selector" role="group" aria-label="روش حرکت">
+                    <button class="transport-btn active" data-mode="foot" title="پیاده" aria-pressed="true">
+                        <i class="fas fa-walking"></i>
+                    </button>
+                    <button class="transport-btn" data-mode="bike" title="دوچرخه" aria-pressed="false">
+                        <i class="fas fa-bicycle"></i>
+                    </button>
+                    <button class="transport-btn" data-mode="motorcycle" title="موتور" aria-pressed="false">
+                        <i class="fas fa-motorcycle"></i>
+                    </button>
+                    <button class="transport-btn" data-mode="car" title="ماشین" aria-pressed="false">
+                        <i class="fas fa-car"></i>
+                    </button>
+                </div>
+                
+                <!-- Turn-by-Turn Instructions -->
+                <div id="turnInstructions" class="turn-instructions" style="display: none;">
+                    <button id="navCue" type="button" title="تکرار راهنما"><i id="navIcon" class="fas fa-route" aria-hidden="true"></i><span id="navText" aria-live="polite"></span><i class="fas fa-rotate-right" aria-hidden="true"></i></button>
+                    <button id="navRetry" hidden>تلاش دوباره</button>
+                    <small id="navNote"></small>
+                    <small id="navAudio"></small>
+                </div>
+                
+                <!-- GPS Button -->
+                <button id="gpsBtn" class="gps-btn" title="موقعیت من">
+                    <i class="fas fa-crosshairs"></i>
+                </button>
+            </div>
+            
+            <!-- Locations Tab -->
+            <div id="locationsTab" class="tab-content">
+                <div class="tab-header">
+                    <h2>
+                        <i class="fas fa-map-pin"></i>
+                        مأموریت‌ها
+                    </h2>
+                    <p class="tab-subtitle">برای مسیریابی، موقعیت فعلی و مقصد به سرور Valhalla فرستاده می‌شوند.</p>
+                </div>
+                <div id="locationsList" class="locations-list">
+                    <!-- Dynamic content -->
+                </div>
+            </div>
+            
+            <!-- Shop Tab -->
+            <div id="shopTab" class="tab-content">
+                <div class="tab-header">
+                    <h2>
+                        <i class="fas fa-store"></i>
+                        فروشگاه
+                    </h2>
+                    <p class="tab-subtitle">محصولات را با امتیازات خریداری کنید</p>
+                </div>
+                <div id="shopList" class="shop-grid">
+                    <!-- Dynamic content -->
+                </div>
+            </div>
+            
+            <!-- Profile Tab -->
+            <div id="profileTab" class="tab-content">
+                <div class="profile-container">
+                    <div class="profile-header">
+                        <div class="profile-identity">
+                            <div class="avatar" id="profileAvatar"><i class="fas fa-user"></i></div>
+                            <input type="file" id="avatarUpload" accept="image/*" hidden>
+                            <div class="identity-text">
+                                <h2 id="profilePlayerName" dir="auto">پلیر 1</h2>
+                                <button type="button" class="upload-avatar-btn" onclick="document.getElementById('avatarUpload').click()">
+                                    <i class="fas fa-camera"></i> تغییر عکس
+                                </button>
+                            </div>
+                            <button type="button" class="switch-player-btn" onclick="showPlayerSwitchModal()">
+                                <i class="fas fa-sync-alt"></i> تعویض پلیر
+                            </button>
+                        </div>
+                        <form id="playerForm" class="player-form">
+                            <label for="playerName"><i class="fas fa-pen"></i> نام بازیکن <span id="playerNumber"></span></label>
+                            <input id="playerName" class="form-control" type="text" dir="auto" maxlength="32" placeholder="مثلاً علی یا سارا" list="recordedNames" autocomplete="off" aria-describedby="nameHint" required>
+                            <datalist id="recordedNames"></datalist>
+                            <div class="greeting-box">
+                                <p id="greetingText"></p>
+                                <button type="button" class="preview-btn" id="previewName"><i class="fas fa-volume-high"></i> شنیدن تلفظ</button>
+                            </div>
+                            <p id="nameHint" class="form-hint"></p>
+                            <label for="guideVoice"><i class="fas fa-route"></i> صدای مسیریاب</label>
+                            <div class="voice-row">
+                                <select class="form-control" id="guideVoice">
+                                    <option value="standard">صدای فعلی (پیش‌فرض)</option>
+                                    <option value="amir">امیر (اختیاری)</option>
+                                </select>
+                                <button type="button" class="preview-btn" id="previewGuide"><i class="fas fa-play"></i> نمونه</button>
+                            </div>
+                            <p class="form-hint">این انتخاب فقط برای راهنمای مسیر است. پیام شروع مأموریت جداست.</p>
+                            <button type="submit" class="primary-btn"><i class="fas fa-check"></i> ذخیره تغییرات</button>
+                            <p id="profileStatus" role="status"></p>
+                        </form>
+                    </div>
+                    
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <i class="fas fa-coins"></i>
+                            <div class="stat-value" id="profilePoints">0</div>
+                            <div class="stat-label">امتیاز</div>
+                        </div>
+                        <div class="stat-card">
+                            <i class="fas fa-check-circle"></i>
+                            <div class="stat-value" id="profileCompleted">0</div>
+                            <div class="stat-label">تکمیل شده</div>
+                        </div>
+                        <div class="stat-card">
+                            <i class="fas fa-shopping-bag"></i>
+                            <div class="stat-value" id="profilePurchased">0</div>
+                            <div class="stat-label">خریداری شده</div>
+                        </div>
+                    </div>
+                    
+                    <div class="purchased-items-section">
+                        <h3>
+                            <i class="fas fa-box-open"></i>
+                            محصولات خریداری شده
+                        </h3>
+                        <div id="purchasedItemsList" class="purchased-items-list">
+                            <!-- Dynamic content -->
+                        </div>
+                    </div>
+                    
+                    <button class="danger-btn" onclick="gameManager.resetGame()">
+                        <i class="fas fa-trash-alt"></i>
+                        ریست بازی
+                    </button>
+                    <small class="build-info" dir="ltr">GameAM · 4.0</small>
+                </div>
+            </div>
+            
+            <!-- Admin Tab -->
+            <div id="adminTab" class="tab-content">
+                <div class="tab-header">
+                    <h2>
+                        <i class="fas fa-cog"></i>
+                        پنل مدیریت
+                    </h2>
+                    <p class="tab-subtitle">افزودن و مدیریت محتوا</p>
+                </div>
+                
+                <div class="admin-container">
+                    
+                    <!-- Add Location Section -->
+                    <div class="admin-section">
+                        <h3>
+                            <i class="fas fa-map-marker-alt"></i>
+                            افزودن موقعیت جدید
+                        </h3>
+                        <p class="admin-hint">روی نقشه کلیک کنید تا مختصات انتخاب شود</p>
+                        
+                        <div id="adminMap" class="admin-map"></div>
+                        
+                        <div class="admin-form">
+                            <div class="form-group">
+                                <label>
+                                    <i class="fas fa-user"></i>
+                                    پلیر
+                                </label>
+                                <select id="adminPlayerSelect" class="form-control">
+                                    <option value="1">پلیر 1</option>
+                                    <option value="2">پلیر 2</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>
+                                    <i class="fas fa-map-pin"></i>
+                                    مختصات
+                                </label>
+                                <input type="text" id="adminCoords" class="form-control" readonly placeholder="روی نقشه کلیک کنید...">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>
+                                    <i class="fas fa-heading"></i>
+                                    نام موقعیت
+                                </label>
+                                <input type="text" id="adminLocationName" class="form-control" placeholder="مثلاً: پارک ملت">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>
+                                    <i class="fas fa-align-right"></i>
+                                    توضیحات
+                                </label>
+                                <textarea id="adminLocationDesc" class="form-control" rows="3" placeholder="توضیحات ماموریت..."></textarea>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>
+                                    <i class="fas fa-star"></i>
+                                    امتیاز
+                                </label>
+                                <input type="number" id="adminLocationPoints" class="form-control" value="100" min="10" max="1000" required>
+                            </div>
+                            
+                            <button class="primary-btn full-width" onclick="gameManager.saveNewLocation()">
+                                <i class="fas fa-plus"></i>
+                                افزودن موقعیت
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Add Shop Item Section -->
+                    <div class="admin-section">
+                        <h3>
+                            <i class="fas fa-shopping-cart"></i>
+                            افزودن محصول فروشگاه
+                        </h3>
+                        
+                        <div class="admin-form">
+                            <div class="form-group">
+                                <label>
+                                    <i class="fas fa-tag"></i>
+                                    نام محصول
+                                </label>
+                                <input type="text" id="adminItemName" class="form-control" placeholder="مثلاً: آواتار طلایی">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>
+                                    <i class="fas fa-align-right"></i>
+                                    توضیحات
+                                </label>
+                                <textarea id="adminItemDesc" class="form-control" rows="2" placeholder="توضیحات محصول..."></textarea>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>
+                                    <i class="fas fa-coins"></i>
+                                    قیمت (امتیاز)
+                                </label>
+                                <input type="number" id="adminItemPrice" class="form-control" value="200" min="10" max="10000" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>
+                                    <i class="fas fa-icons"></i>
+                                    آیکون
+                                </label>
+                                <div class="icon-selector">
+                                    <label class="icon-option">
+                                        <input type="radio" name="itemIcon" value="fa-star" checked>
+                                        <i class="fas fa-star"></i>
+                                    </label>
+                                    <label class="icon-option">
+                                        <input type="radio" name="itemIcon" value="fa-crown">
+                                        <i class="fas fa-crown"></i>
+                                    </label>
+                                    <label class="icon-option">
+                                        <input type="radio" name="itemIcon" value="fa-shield-halved">
+                                        <i class="fas fa-shield-halved"></i>
+                                    </label>
+                                    <label class="icon-option">
+                                        <input type="radio" name="itemIcon" value="fa-gem">
+                                        <i class="fas fa-gem"></i>
+                                    </label>
+                                    <label class="icon-option">
+                                        <input type="radio" name="itemIcon" value="fa-trophy">
+                                        <i class="fas fa-trophy"></i>
+                                    </label>
+                                    <label class="icon-option">
+                                        <input type="radio" name="itemIcon" value="fa-medal">
+                                        <i class="fas fa-medal"></i>
+                                    </label>
+                                    <label class="icon-option">
+                                        <input type="radio" name="itemIcon" value="fa-gift">
+                                        <i class="fas fa-gift"></i>
+                                    </label>
+                                    <label class="icon-option">
+                                        <input type="radio" name="itemIcon" value="fa-rocket">
+                                        <i class="fas fa-rocket"></i>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>
+                                    <i class="fas fa-image"></i>
+                                    تصویر محصول (اختیاری)
+                                </label>
+                                <input type="file" id="adminItemImage" class="form-control" accept="image/*">
+                                <div id="adminItemImagePreview" class="image-preview" style="display: none;">
+                                    <img id="adminItemImagePreviewImg" src="" alt="Preview">
+                                    <button type="button" class="remove-image-btn" onclick="gameManager.removeItemImagePreview()">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <button class="primary-btn full-width" onclick="gameManager.saveNewShopItem()">
+                                <i class="fas fa-plus"></i>
+                                افزودن محصول
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Manage Shop Section -->
+                    <div class="admin-section">
+                        <h3>
+                            <i class="fas fa-store"></i>
+                            مدیریت فروشگاه
+                        </h3>
+                        <div id="adminShopList" class="admin-shop-list">
+                            <!-- Dynamic content -->
+                        </div>
+                    </div>
+                    
+                    <!-- Manage Locations Section -->
+                    <div class="admin-section">
+                        <h3>
+                            <i class="fas fa-list"></i>
+                            مدیریت موقعیت‌ها
+                        </h3>
+                        <div id="adminLocationsList" class="admin-locations-list">
+                            <!-- Dynamic content -->
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+            
+        </main>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav">
+            <button class="nav-btn active" data-tab="mapTab">
+                <i class="fas fa-map"></i>
+                <span>نقشه</span>
+            </button>
+            <button class="nav-btn" data-tab="locationsTab">
+                <i class="fas fa-map-pin"></i>
+                <span>مأموریت‌ها</span>
+            </button>
+            <button class="nav-btn" data-tab="shopTab">
+                <i class="fas fa-store"></i>
+                <span>فروشگاه</span>
+            </button>
+            <button class="nav-btn" data-tab="profileTab">
+                <i class="fas fa-user"></i>
+                <span>پروفایل</span>
+            </button>
+            <button class="nav-btn" data-tab="adminTab">
+                <i class="fas fa-cog"></i>
+                <span>مدیریت</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- Player Switch Modal -->
+    <div id="playerSwitchModal" class="modal">
+        <div class="modal-content">
+            <h2>
+                <i class="fas fa-user-friends"></i>
+                انتخاب پلیر
+            </h2>
+            <p>کدام پلیر را می‌خواهید فعال کنید؟</p>
+            <div class="player-select-grid">
+                <button class="player-select-btn" onclick="gameManager.switchPlayer(1); closePlayerSwitchModal()">
+                    <i class="fas fa-user"></i>
+                    <small>بازیکن ۱</small><span data-player="1" dir="auto">پلیر 1</span>
+                </button>
+                <button class="player-select-btn" onclick="gameManager.switchPlayer(2); closePlayerSwitchModal()">
+                    <i class="fas fa-user"></i>
+                    <small>بازیکن ۲</small><span data-player="2" dir="auto">پلیر 2</span>
+                </button>
+            </div>
+            <button class="secondary-btn full-width" onclick="closePlayerSwitchModal()">
+                انصراف
+            </button>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="successModal" class="modal">
+        <div class="modal-content success-modal">
+            <div class="success-icon">
+                <i class="fas fa-trophy"></i>
+            </div>
+            <h2>تبریک!</h2>
+            <p id="successMessage">موقعیت تکمیل شد!</p>
+            <div class="points-earned">
+                <i class="fas fa-coins"></i>
+                <span id="pointsEarned">+100</span>
+            </div>
+            <button class="primary-btn full-width" onclick="closeSuccessModal()">
+                عالی!
+            </button>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="vendor/leaflet/leaflet.js"></script>
+    <script src="vendor/vector.min.js"></script>
+    <script src="city.js?v=4.0"></script>
+    <script src="voice-fa.js?v=4.0"></script>
+    <script src="amir-fa.js?v=4.0"></script>
+    <script src="greetings-fa.js?v=4.0"></script>
+    <script src="speech.js?v=4.0"></script>
+    <script src="navigation.js?v=4.0"></script>
+    <script src="app.js?v=4.0"></script>
+    
+    <script>
+        // Modal Functions
+        function showPlayerSwitchModal() {
+            document.getElementById('playerSwitchModal').style.display = 'flex';
+        }
+        
+        function closePlayerSwitchModal() {
+            document.getElementById('playerSwitchModal').style.display = 'none';
+        }
+        
+        function closeSuccessModal() {
+            document.getElementById('successModal').style.display = 'none';
+        }
+        
+        // Close modal on outside click
+        window.onclick = function(event) {
+            const playerModal = document.getElementById('playerSwitchModal');
+            const successModal = document.getElementById('successModal');
+            if (event.target === playerModal) {
+                closePlayerSwitchModal();
+            }
+            if (event.target === successModal) {
+                closeSuccessModal();
+            }
+        }
+        
+        // Service Worker Registration
+        if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+            document.addEventListener('DOMContentLoaded', () => {
+                navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'})
+                    .catch(err => console.warn('Offline cache not available:', err));
+            });
+        }
+        
+        // Image Preview Handler
+        document.addEventListener('DOMContentLoaded', () => {
+            const imageInput = document.getElementById('adminItemImage');
+            if (imageInput) {
+                imageInput.addEventListener('change', function(e) {
+                    const file = e.target.files[0];
+                    if (file && file.type.startsWith('image/')) {
+                        const reader = new FileReader();
+                        reader.onload = function(event) {
+                            const preview = document.getElementById('adminItemImagePreview');
+                            const previewImg = document.getElementById('adminItemImagePreviewImg');
+                            previewImg.src = event.target.result;
+                            preview.style.display = 'block';
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
