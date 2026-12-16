@@ -27,6 +27,7 @@ class GameManager {
     }
     
     loadGameData() {
+        if (Room.state) return Room.assign(this);
         const saved = localStorage.getItem('gtaGameData');
         if (saved) {
             const data = JSON.parse(saved);
@@ -41,6 +42,7 @@ class GameManager {
     }
     
     saveGameData() {
+        if (Room.state) throw Error('Online only');
         const data = {
             currentPlayer: this.currentPlayer,
             players: this.players,
@@ -492,17 +494,19 @@ class GameManager {
         return R * c; // Distance in meters
     }
     
-    completeLocation(location) {
+    async completeLocation(location) {
         const player = this.players[this.currentPlayer];
         
         // Find and mark as completed
         const loc = player.locations.find(l => l.id === location.id);
         if (loc && !loc.completed) {
-            loc.completed = true;
-            player.points += location.points;
-            
-            // Save
-            this.saveGameData();
+            if(Room.state){
+                if(!await Room.change('finish',{id:loc.id,...this.userLocation})) return;
+            } else {
+                loc.completed = true;
+                player.points += location.points;
+                this.saveGameData();
+            }
             
             // Show success modal
             document.getElementById('successMessage').textContent = `ماموریت "${location.name}" تکمیل شد!`;
@@ -563,6 +567,7 @@ class GameManager {
                 const owner = this.players[this.currentPlayer];
                 const reader = new FileReader();
                 reader.onload = (event) => {
+                    if(Room.state) return Room.profile({avatar:event.target.result});
                     const old = owner.avatar;
                     owner.avatar = event.target.result;
                     try { this.saveGameData(); }
@@ -621,10 +626,14 @@ class GameManager {
         };
         byId('previewName').onclick = () => preview(this.describeName());
         byId('previewGuide').onclick = () => preview(this.speech.guide('کمی جلوتر، به راست بپیچید.', ['soon', 10], voice.value));
-        byId('playerForm').onsubmit = e => {
+        byId('playerForm').onsubmit = async e => {
             e.preventDefault();
             if (!name.reportValidity()) return;
             const slot = this.currentPlayer, player = this.players[slot];
+            if(Room.state){
+                status.textContent = await Room.profile({name:clean(),guideVoice:voice.value}) ? 'ذخیره شد.' : 'ذخیره تأیید نشد.';
+                return;
+            }
             this.players[slot] = {...player, name: clean(), guideVoice:voice.value};
             try { this.saveGameData(); }
             catch {
@@ -815,6 +824,7 @@ class GameManager {
         }
         
         // Purchase
+        if(Room.state) return Room.change('buy',{id:itemId});
         player.points -= item.price;
         player.purchasedItems.push(itemId);
         
@@ -950,6 +960,7 @@ class GameManager {
                 reader.onload = (event) => {
                     const item = this.shopItems.find(i => i.id === itemId);
                     if (item) {
+                        if(Room.state) return Room.change('image',{target:'shop',id:itemId,image:event.target.result});
                         item.image = event.target.result;
                         this.saveGameData();
                         this.renderShopAdmin();
@@ -965,13 +976,14 @@ class GameManager {
     deleteShopItem(itemId) {
         if (!confirm('آیا از حذف این محصول مطمئن هستید?')) return;
         
+        if(Room.state) return Room.change('remove',{target:'shop',id:itemId});
         this.shopItems = this.shopItems.filter(i => i.id !== itemId);
         this.saveGameData();
         this.renderShopAdmin();
         this.renderShop();
     }
     
-    saveNewLocation() {
+    async saveNewLocation() {
         const coords = document.getElementById('adminCoords').value;
         const name = document.getElementById('adminLocationName').value.trim();
         const desc = document.getElementById('adminLocationDesc').value.trim();
@@ -1001,8 +1013,12 @@ class GameManager {
             completed: false
         };
         
-        this.players[playerId].locations.push(newLocation);
-        this.saveGameData();
+        if(Room.state){
+            if(!await Room.change('add',{target:playerId,item:newLocation})) return;
+        } else {
+            this.players[playerId].locations.push(newLocation);
+            this.saveGameData();
+        }
         
         // Clear form
         document.getElementById('adminCoords').value = '';
@@ -1023,6 +1039,7 @@ class GameManager {
         
         const player = this.players[playerId];
         if (player === this.players[this.currentPlayer] && this.activeMission?.id === locationId) this.cancelMission();
+        if(Room.state) return Room.change('remove',{target:playerId,id:locationId});
         player.locations = player.locations.filter(l => l.id !== locationId);
         
         this.saveGameData();
@@ -1057,6 +1074,7 @@ class GameManager {
             const reader = new FileReader();
             reader.onload = (e) => {
                 newItem.image = e.target.result;
+                if(Room.state) return Room.product(newItem);
                 this.shopItems.push(newItem);
                 this.saveGameData();
                 this.clearShopItemForm();
@@ -1066,6 +1084,7 @@ class GameManager {
             };
             reader.readAsDataURL(imageInput.files[0]);
         } else {
+            if(Room.state) return Room.product(newItem);
             this.shopItems.push(newItem);
             this.saveGameData();
             this.clearShopItemForm();
@@ -1093,6 +1112,7 @@ class GameManager {
     }
     
     switchPlayer(playerId) {
+        if(Room.state) return;
         if (this.currentPlayer === playerId) return;
         this.currentPlayer = playerId;
         this.saveGameData();
@@ -1106,6 +1126,7 @@ class GameManager {
 
 
     resetGame() {
+        if(Room.state) return;
         if (!confirm('آیا مطمئن هستید که می‌خواهید بازی را ریست کنید؟ تمام داده‌ها پاک خواهد شد!')) {
             return;
         }
@@ -1118,5 +1139,5 @@ class GameManager {
 // Initialize game when DOM is ready
 let gameManager;
 document.addEventListener('DOMContentLoaded', () => {
-    gameManager = new GameManager();
+    Room.start(() => { gameManager = new GameManager(); });
 });

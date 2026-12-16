@@ -1,18 +1,18 @@
 // Offline shell only: route requests, positions and map tiles are never cached here.
 const SCOPE = self.registration.scope;
 const PREFIX = `gameam:${SCOPE}:`;
-const CACHE = PREFIX + '4.0';
+const CACHE = PREFIX + '5.0';
 const HOME = new URL('index.html', SCOPE).href;
 const FILES = [
-    'index.html', 'manifest.json?v=4.0', 'styles.css?v=4.0',
+    'index.html', 'manifest.json?v=4.1', 'styles.css?v=4.1',
     'icon.svg', 'icon-192.png', 'icon-512.png',
-    'app.js?v=4.0', 'navigation.js?v=4.0', 'city.js?v=4.0', 'speech.js?v=4.0',
-    'voice-fa.js?v=4.0', 'amir-fa.js?v=4.0', 'greetings-fa.js?v=4.0',
-    'vendor/leaflet/leaflet.css', 'vendor/leaflet/leaflet.js',
-    'vendor/leaflet/images/marker-icon.png', 'vendor/leaflet/images/marker-icon-2x.png',
-    'vendor/leaflet/images/marker-shadow.png', 'vendor/leaflet/images/layers.png',
-    'vendor/leaflet/images/layers-2x.png', 'vendor/vector.min.js',
-    'vendor/css/all.min.css', 'vendor/webfonts/fa-solid-900.woff2', 'vendor/webfonts/Vazirmatn.woff2'
+    'app.js?v=5', 'config.js?v=5', 'room.js?v=5', 'navigation.js?v=4.1', 'city.js?v=4.1', 'speech.js?v=4.1',
+    'voice-fa.js?v=4.1', 'amir-fa.js?v=4.1', 'greetings-fa.js?v=4.2',
+    'leaflet.css', 'leaflet.js',
+    'marker-icon.png', 'marker-icon-2x.png',
+    'marker-shadow.png', 'layers.png',
+    'layers-2x.png', 'vector.min.js',
+    'all.min.css', 'fa-solid-900.woff2', 'Vazirmatn.woff2'
 ].map(path => new URL(path, SCOPE).href);
 
 self.addEventListener('install', event => {
